@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OSINT Hub — панель наблюдения</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0e10'/%3E%3Cpath d='M7 10h12M7 16h18M7 22h8' stroke='%23d9a441' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='10' r='1.6' fill='%23d9a441'/%3E%3Ccircle cx='7' cy='16' r='1.6' fill='%237fb69a'/%3E%3Ccircle cx='7' cy='22' r='1.6' fill='%23c77b62'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="5.8"/><path d="M15.2 15.2 20 20"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-7.5 7.5"/><path d="M18 13.5V19H5V6h5.5"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.8h8.2L19 8.6V20H6z"/><path d="M13.8 3.8v5h5"/><path d="M9 12h6M9 15.5h6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8.5 10 3.5 3.5 3.5-3.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m7 10 2.5 2L7 14M12 15h4"/></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 5v2.2M12 16.8V19M5 12h2.2M16.8 12H19"/></symbol>
+  </svg>
+
+  <div class="app">
+    <noscript>
+      <p class="noscript">Панель работает на JavaScript. Включи его и обнови страницу.</p>
+    </noscript>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="OSINT Hub, на главную">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="mark-line mark-a"></span>
+          <span class="mark-line mark-b"></span>
+          <span class="mark-line mark-c"></span>
+          <span class="mark-dot dot-a"></span>
+          <span class="mark-dot dot-b"></span>
+          <span class="mark-dot dot-c"></span>
+        </span>
+        <span class="brand-name">OSINT <b>HUB</b></span>
+      </a>
+      <div class="topbar-right">
+        <span class="server-state" id="server-state" data-tone="idle" role="status" aria-live="polite">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span id="server-state-text">готов</span>
+        </span>
+        <button class="btn ghost compact" id="open-vault" type="button" title="Открыть папку vault в проводнике">
+          <svg class="icon" aria-hidden="true"><use href="#i-vault"></use></svg>
+          <span>Vault</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="rail">
+        <section class="rail-section run-panel">
+          <div class="section-head">
+            <h2>Новый прогон</h2>
+            <span class="enter-hint">Enter</span>
+          </div>
+
+          <form id="scan-form" novalidate>
+            <label class="field" for="target">
+              <span class="field-label">Цель <span class="field-note" id="type-readout">ник</span></span>
+              <span class="input-shell">
+                <input id="target" name="target" type="text" autocomplete="off" spellcheck="false"
+                       placeholder="ник, email, домен или телефон" maxlength="200" required>
+                <button class="input-action" type="button" id="clear-target" aria-label="Очистить поле">
+                  <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+                </button>
+              </span>
+              <span class="field-help" id="target-help">Например: torvalds, user@example.com, +7 926 123-45-67</span>
+            </label>
+
+            <div class="field-grid">
+              <label class="field compact" for="target-type">
+                <span class="field-label">Тип</span>
+                <select id="target-type">
+                  <option value="auto">Авто</option>
+                  <option value="username">Никнейм</option>
+                  <option value="email">Email</option>
+                  <option value="domain">Домен</option>
+                  <option value="phone">Телефон</option>
+                </select>
+              </label>
+              <div class="field compact">
+                <span class="field-label">Режим</span>
+                <div class="segmented" id="mode-group" role="group" aria-label="Режим сканирования">
+                  <button type="button" data-mode="quick">Быстро</button>
+                  <button type="button" data-mode="normal" class="active">Обычно</button>
+                  <button type="button" data-mode="deep">Глубоко</button>
+                </div>
+              </div>
+            </div>
+
+            <fieldset class="tools">
+              <legend class="field-label">Инструменты</legend>
+              <label class="tool-row">
+                <input type="checkbox" data-tool="sherlock" checked>
+                <span class="switch" aria-hidden="true"><span></span></span>
+                <span class="tool-name">Sherlock</span>
+                <span class="tool-meta">~400 сайтов</span>
+              </label>
+              <label class="tool-row">
+                <input type="checkbox" data-tool="maigret" checked>
+                <span class="switch" aria-hidden="true"><span></span></span>
+                <span class="tool-name">Maigret</span>
+                <span class="tool-meta">топ-500</span>
+              </label>
+              <label class="tool-row">
+                <input type="checkbox" data-tool="blackbird" checked>
+                <span class="switch" aria-hidden="true"><span></span></span>
+                <span class="tool-name">Blackbird</span>
+                <span class="tool-meta">~690 сайтов</span>
+              </label>
+              <label class="tool-row">
+                <input type="checkbox" data-tool="spiderfoot" checked>
+                <span class="switch" aria-hidden="true"><span></span></span>
+                <span class="tool-name">SpiderFoot</span>
+                <span class="tool-meta">~10 мин</span>
+              </label>
+              <label class="tool-row">
+                <input type="checkbox" data-tool="leaks" checked>
+                <span class="switch" aria-hidden="true"><span></span></span>
+                <span class="tool-name">Утечки</span>
+                <span class="tool-meta">Hudson Rock · LeakCheck</span>
+              </label>
+              <p class="tools-note" id="tools-note">Sherlock и Maigret — только ник. Blackbird — ник и email. Утечки — ник и email. Для домена и телефона — SpiderFoot.</p>
+            </fieldset>
+
+            <details class="advanced">
+              <summary>
+                <span>Дополнительно</span>
+                <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+              </summary>
+              <div class="advanced-grid">
+                <label class="field compact" for="timeout">
+                  <span class="field-label">Таймаут, сек</span>
+                  <input id="timeout" type="number" min="60" max="86400" step="60" value="900">
+                </label>
+                <label class="field compact" for="top-sites">
+                  <span class="field-label">Maigret, сайтов</span>
+                  <input id="top-sites" type="number" min="10" max="20000" step="10" value="500">
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="exclude-nsfw">
+                  <span class="check" aria-hidden="true"></span>
+                  <span>Исключить NSFW</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="account-notes" checked>
+                  <span class="check" aria-hidden="true"></span>
+                  <span>Заметки аккаунтов</span>
+                </label>
+              </div>
+            </details>
+
+            <div class="run-actions">
+              <button class="btn primary" type="submit" id="run-button">
+                <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+                <span id="run-label">Запустить</span>
+              </button>
+              <button class="btn danger hidden" type="button" id="cancel-button">
+                <svg class="icon" aria-hidden="true"><use href="#i-stop"></use></svg>
+                <span>Остановить</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </aside>
+
+      <section class="stage">
+        <div class="scan-head">
+          <div class="scan-title">
+            <h1 id="stage-target">Панель наблюдения</h1>
+            <p id="stage-subtitle">Введи цель и запусти сканеры. Результаты лягут в Obsidian.</p>
+          </div>
+          <div class="scan-actions">
+            <button class="btn compact" type="button" id="open-note" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg>
+              <span>Открыть заметку</span>
+            </button>
+            <button class="btn compact" type="button" id="open-run" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+              <span>Отчёт запуска</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="alert hidden" id="alert" role="alert">
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+          <div>
+            <strong id="alert-title">Ошибка</strong>
+            <p id="alert-text"></p>
+          </div>
+          <button class="icon-btn" type="button" id="alert-close" aria-label="Закрыть сообщение">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+
+        <section class="instruments" aria-label="Состояние инструментов">
+          <article class="instrument" data-tool="sherlock" data-state="queued">
+            <div class="instrument-brand">
+              <span class="tool-code" aria-hidden="true">S</span>
+              <span class="tool-id"><b>Sherlock</b><small>accounts by username</small></span>
+            </div>
+            <div class="instrument-track" aria-hidden="true">
+              <span class="track-rail"></span>
+              <span class="track-fill"></span>
+              <span class="track-tick"></span>
+            </div>
+            <div class="instrument-read">
+              <span class="state">ожидает</span>
+              <span class="readout"><b class="elapsed">—</b><span class="found">0 найдено</span></span>
+            </div>
+          </article>
+
+          <article class="instrument" data-tool="maigret" data-state="queued">
+            <div class="instrument-brand">
+              <span class="tool-code" aria-hidden="true">M</span>
+              <span class="tool-id"><b>Maigret</b><small>dossier by username</small></span>
+            </div>
+            <div class="instrument-track" aria-hidden="true">
+              <span class="track-rail"></span>
+              <span class="track-fill"></span>
+              <span class="track-tick"></span>
+            </div>
+            <div class="instrument-read">
+              <span class="state">ожидает</span>
+              <span class="readout"><b class="elapsed">—</b><span class="found">0 найдено</span></span>
+            </div>
+          </article>
+
+          <article class="instrument" data-tool="blackbird" data-state="queued">
+            <div class="instrument-brand">
+              <span class="tool-code" aria-hidden="true">B</span>
+              <span class="tool-id"><b>Blackbird</b><small>username + email</small></span>
+            </div>
+            <div class="instrument-track" aria-hidden="true">
+              <span class="track-rail"></span>
+              <span class="track-fill"></span>
+              <span class="track-tick"></span>
+            </div>
+            <div class="instrument-read">
+              <span class="state">ожидает</span>
+              <span class="readout"><b class="elapsed">—</b><span class="found">0 найдено</span></span>
+            </div>
+          </article>
+
+          <article class="instrument" data-tool="spiderfoot" data-state="queued">
+            <div class="instrument-brand">
+              <span class="tool-code" aria-hidden="true">F</span>
+              <span class="tool-id"><b>SpiderFoot</b><small>account finder · 500+</small></span>
+            </div>
+            <div class="instrument-track" aria-hidden="true">
+              <span class="track-rail"></span>
+              <span class="track-fill"></span>
+              <span class="track-tick"></span>
+            </div>
+            <div class="instrument-read">
+              <span class="state">ожидает</span>
+              <span class="readout"><b class="elapsed">—</b><span class="found">0 найдено</span></span>
+            </div>
+          </article>
+
+          <article class="instrument" data-tool="leaks" data-state="queued">
+            <div class="instrument-brand">
+              <span class="tool-code" aria-hidden="true">L</span>
+              <span class="tool-id"><b>Leaks</b><small>breaches + stealer logs</small></span>
+            </div>
+            <div class="instrument-track" aria-hidden="true">
+              <span class="track-rail"></span>
+              <span class="track-fill"></span>
+              <span class="track-tick"></span>
+            </div>
+            <div class="instrument-read">
+              <span class="state">ожидает</span>
+              <span class="readout"><b class="elapsed">—</b><span class="found">0 найдено</span></span>
+            </div>
+          </article>
+        </section>
+
+        <section class="intel hidden" id="intel" aria-label="Досье цели">
+          <div class="intel-head">
+            <h2>Досье цели</h2>
+            <span class="intel-tag" id="intel-tag"></span>
+          </div>
+          <div class="intel-body" id="intel-body"></div>
+        </section>
+
+        <div class="summary" id="summary">
+          <div class="summary-stat">
+            <span class="summary-label">Найдено</span>
+            <b class="summary-value" id="sum-total">—</b>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Подтверждено</span>
+            <b class="summary-value" id="sum-verified">—</b>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Время</span>
+            <b class="summary-value mono" id="sum-duration">—</b>
+          </div>
+          <div class="summary-sources" id="sum-sources">
+            <span class="source-matrix" aria-label="Покрытие источниками">
+              <span class="matrix-cell" data-src="S" title="Sherlock">S</span>
+              <span class="matrix-cell" data-src="M" title="Maigret">M</span>
+              <span class="matrix-cell" data-src="B" title="Blackbird">B</span>
+              <span class="matrix-cell" data-src="F" title="SpiderFoot">F</span>
+            </span>
+            <span class="summary-label">источники</span>
+          </div>
+        </div>
+
+        <section class="results">
+          <div class="results-head">
+            <div class="results-title">
+              <h2>Результаты</h2>
+              <span class="count-badge" id="results-count">0</span>
+            </div>
+            <div class="results-filters">
+              <span class="search-shell">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="search" type="search" placeholder="Сайт, домен, тег" disabled>
+              </span>
+              <div class="chips" id="confidence-chips" role="group" aria-label="Фильтр уверенности">
+                <button class="chip active" type="button" data-conf="all" disabled>Все</button>
+                <button class="chip" type="button" data-conf="verified" disabled>Подтверждённые</button>
+                <button class="chip" type="button" data-conf="unverified" disabled>Непроверенные</button>
+              </div>
+              <select id="source-filter" aria-label="Фильтр источника" disabled>
+                <option value="all">Все источники</option>
+                <option value="Sherlock">Sherlock</option>
+                <option value="Maigret">Maigret</option>
+                <option value="Blackbird">Blackbird</option>
+                <option value="SpiderFoot">SpiderFoot</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="table-wrap" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-index">#</th>
+                  <th>Сайт</th>
+                  <th>Ссылка</th>
+                  <th class="col-http">HTTP</th>
+                  <th class="col-time">Время</th>
+                  <th class="col-sources">Источники</th>
+                  <th class="col-confidence">Уверенность</th>
+                  <th class="col-note"><span class="visually-hidden">Заметка</span></th>
+                </tr>
+              </thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+
+          <div class="empty" id="results-empty">
+            <div class="empty-diagram" aria-hidden="true">
+              <span class="empty-line"><i></i></span>
+              <span class="empty-line"><i></i></span>
+              <span class="empty-line"><i></i></span>
+            </div>
+            <h3 id="empty-title">Здесь появится сводка</h3>
+            <p id="empty-text">Введи цель и нажми «Запустить». Sherlock, Maigret и Blackbird отвечают за минуту-две, SpiderFoot может идти около десяти, утечки проверяются параллельно. Прогресс будет виден выше.</p>
+            <p class="empty-note">Готовые заметки складываются в <code>OSINT Hub/Targets</code> и открываются кнопкой сверху.</p>
+          </div>
+        </section>
+
+        <details class="sherlock hidden" id="sherlock">
+          <summary>
+            <span class="console-title"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg> Проверка Sherlock</span>
+            <span class="console-count" id="sherlock-count">0</span>
+          </summary>
+          <div class="sherlock-body">
+            <div class="sherlock-stats" id="sherlock-stats"></div>
+            <div class="sherlock-controls">
+              <span class="search-shell">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="sherlock-search" type="search" placeholder="Сайт или URL" aria-label="Поиск по проверке Sherlock">
+              </span>
+              <select id="sherlock-status" aria-label="Статус Sherlock">
+                <option value="all">Все статусы</option>
+                <option value="Claimed">Claimed</option>
+                <option value="Available">Available</option>
+                <option value="Unknown">Unknown</option>
+                <option value="WAF">WAF</option>
+                <option value="Illegal">Illegal</option>
+              </select>
+            </div>
+            <div class="table-wrap sherlock-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Сайт</th>
+                    <th class="col-exists">Статус</th>
+                    <th class="col-http">HTTP</th>
+                    <th class="col-time">Время</th>
+                    <th>Профиль</th>
+                    <th>Основная</th>
+                  </tr>
+                </thead>
+                <tbody id="sherlock-body"></tbody>
+              </table>
+            </div>
+            <p class="sherlock-note">Показаны все сайты, которые проверил Sherlock. <code>Claimed</code> — ник найден, <code>Available</code> — свободен, <code>Unknown</code> и <code>WAF</code> — сайт не ответил или заблокировал запрос.</p>
+          </div>
+        </details>
+
+        <details class="console" id="console">
+          <summary>
+            <span class="console-title"><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg> Журнал событий</span>
+            <span class="console-count" id="console-count">0</span>
+          </summary>
+          <div class="console-body" id="console-body">
+            <p class="console-empty">События появятся во время скана.</p>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

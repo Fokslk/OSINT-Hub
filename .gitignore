@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Local settings and scan output
+config.json
+results/
+vault/
+
+# Third-party tools (installed separately)
+sherlock/
+maigret/
+blackbird/
+spiderfoot/
+
+# Development and design artifacts
+.impeccable/
+.planning/
+.pytest_cache/
+.mypy_cache/
+*.log
